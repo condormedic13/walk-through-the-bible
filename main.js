@@ -23,7 +23,7 @@ function finish() {
   const L = G.L; if (!save.seen.includes(L.id)) save.seen.push(L.id); store(); chord();
   after(1.6, () => { if (G.L !== L) return; const n = LV[idx + 1], o = [];
     if (n) o.push(['Go to ' + n.title, n.year + ', ' + n.place, () => travel(idx + 1)]); else o.push(['Begin again at Eden', 'You have walked the whole road.', () => travel(0)]);
-    if (L.id === 'flood') o.length = 1; o.push(['Stay and look around', 'Open Time whenever you want to leave.', () => { $('#task').hidden = false; $('#obj').textContent = 'Explore freely. Press Time to travel on.'; }]);
+    if (L.id === 'flood') { const c = G.carry || {}; o[0] = [c.boat ? 'Stay in the rowboat and watch' : 'Climb to the roof and watch', 'See the waters go down until the ark touches land.', () => flow(idx + 1)]; } o.push(['Stay and look around', 'Open Time whenever you want to leave.', () => { $('#task').hidden = false; $('#obj').textContent = 'Explore freely. Press Time to travel on.'; }]);
     choose(L.title, '“' + L.verse + '”\n' + L.vref + ' (KJV)', o); });
 }
 
@@ -33,7 +33,7 @@ function clearLevel() {
   scene.remove(root); root.traverse(o => { if (o.geometry && !Object.values(beasts).includes(o.geometry)) o.geometry.dispose(); if (o.material && !KEEPM.includes(o.material) && o.material.dispose) o.material.dispose(); }); root = new T3.Group(); scene.add(root);
 }
 function load(i) {
-  clearLevel(); const L = LV[i]; idx = i; G.L = L; seed = 1000 + i * 77; { const [x, y] = (ACTS[L.visit ? i : L.id] || '').split('|'); G.A = { now: parseActs(x), after: parseActs(y) }; } G.D = DATA[L.map]; G.keep = L.keep || []; if (L.prep) { L.prep(); G.keep = L.keep; }
+  clearLevel(); const L = LV[i]; idx = i; G.L = L; seed = 1000 + i * 77; if (L.id === 'flood') ensure('ararat').catch(() => {}); { const [x, y] = (ACTS[L.visit ? i : L.id] || '').split('|'); G.A = { now: parseActs(x), after: parseActs(y) }; } G.D = DATA[L.map]; G.keep = L.keep || []; if (L.prep) { L.prep(); G.keep = L.keep; }
   waterU.deep.value.set('#0e4a5c').convertSRGBToLinear(); waterU.shal.value.set('#3f98a0').convertSRGBToLinear();
   if (L.waterM !== undefined) L.water = [(L.waterM - G.real0(L)) / DATA[L.map].s * (L.relief || 1), L.water ? L.water[1] : .08]; G.waterY = L.water ? L.water[0] : -999;
   buildTerrain(L); if (L.water) setWater(...L.water); else setWater(-999); setMood(L.mood || 'day', 0);
@@ -42,7 +42,10 @@ function load(i) {
   $('#place').textContent = L.title; $('#year').textContent = L.year; setSteps(st); mapCache = null;
 }
 G.real0 = L => { if (L.base !== undefined) return L.base; const D = DATA[L.map]; near = D.nearA || (D.nearA = b64(D.near)); return bil(near, 129, (L.start[0] + HALF) / W * 128, (L.start[1] + HALF) / W * 128) / 4; };
+// carry straight on into the next event, with no time travel
+function flow(i) { ensure(LV[i].map).then(() => { load(i); save.last = LV[i].id; store(); lock(); }, () => travel(i)); }
 function travel(i) {
+  G.carry = null;
   free(); closeP(); $('#choice').hidden = true; $('#title').hidden = true; audioOn(); const L = LV[i], w = $('#warp'), a = idx >= 0 ? LV[idx].n : 2026, b = L.n, y = v => v < 0 ? Math.abs(Math.round(v)) + ' BC' : 'AD ' + Math.max(1, Math.round(v));
   w.hidden = false; $('#warp span').textContent = L.title + '. ' + L.role; const t0 = performance.now(), from = playing ? a : 2026; playing = true; tone(180, 2.4, .08, 'sine', 0, 720); tone(182, 2.4, .06, 'triangle', 0, 540);
   let loaded = false, ready = false; ensure(L.map).then(() => ready = true, () => { $('#warp span').textContent = 'This place could not load. Check your connection and try again.'; setTimeout(() => { w.hidden = true; if (!G.L || !$('#hud').hidden === false) $('#title').hidden = false; }, 2500); }); const f = () => { const u = Math.min(ready ? 1 : .3, (performance.now() - t0) / 1900); $('#warp b').textContent = u < 1 ? y(lerp(from, b, 1 - (1 - u) ** 3)) : L.year; if (ready && u > .3 && !loaded) { loaded = true; load(i); renderer.compile(scene, cam); } if (u < 1) requestAnimationFrame(f); else setTimeout(() => { w.hidden = true; $('#hud').hidden = false; save.last = L.id; store(); amb(...(L.amb || [.05, 420])); lock(); toast(L.role, 7); }, 700); }; f();
@@ -101,7 +104,7 @@ function move(dt) {
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!G.L) return; const stop = playing && paused(); if (stop && $('#warp').hidden === false) return;
-  if (!stop) { G.t += dt; busy -= dt; waterU.t.value = G.t; for (let i = timers.length; i--;) if (timers[i] && timers[i][0] <= G.t) { const f = timers.splice(i, 1)[0][1]; f(); } const u = G.upd; for (const f of u) { f(dt); if (u !== G.upd) break; } stepNpcs(dt); stepAnim(dt); if (playing) move(dt); }
+  if (!stop) { G.t += dt; busy -= dt; waterU.t.value = G.t; waterU.dull.value += (Math.min(1, G.rain) - waterU.dull.value) * Math.min(1, dt); for (let i = timers.length; i--;) if (timers[i] && timers[i][0] <= G.t) { const f = timers.splice(i, 1)[0][1]; f(); } const u = G.upd; for (const f of u) { f(dt); if (u !== G.upd) break; } stepNpcs(dt); stepAnim(dt); if (playing) move(dt); }
   const P = G.player; if (playing) { const q = calm ? 0 : G.shake || 0; cam.rotation.set(P.pitch + (calm ? 0 : (G.nod || 0)) + (Math.random() - .5) * q, P.yaw + (Math.random() - .5) * q, calm ? 0 : (G.roll || 0)); }
   waterU.cen.value.set(cam.position.x, 0, cam.position.z); stepMood(stop ? 0 : dt); waterU.fog.value.set(cur.near, cur.far, 0); stepRain(stop ? 0 : dt); if (playing && !stop) { findAct(); hud(); } renderer.render(scene, cam);
 }
