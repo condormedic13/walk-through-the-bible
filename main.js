@@ -29,6 +29,7 @@ function finish() {
 
 // ---- travel
 function clearLevel() {
+  document.querySelectorAll('#burst').forEach(e => e.remove());
   timers = []; G.solids = []; G.floors = []; G.npcs = []; G.crowds = []; G.beasts = []; G.talk = null; G.seated = 0; HANDS.k = null; G.upd = []; G.acts = []; G.mode = 'walk'; G.indoors = false; G.rain = 0; G.roll = 0; G.boat = null; G.shake = 0; G.fence = null; G.hold = false; G.kneel = false; G.nod = 0; step = null; steps = []; lines = null; $('#talk').hidden = true; waterU.gap.value.set(0, 0, 0); waterU.drift.value = 0; water.visible = false; G.waterY = -999; $('#toast').classList.remove('on');
   scene.remove(root); root.traverse(o => { if (o.geometry && !Object.values(beasts).includes(o.geometry)) o.geometry.dispose(); if (o.material && !KEEPM.includes(o.material) && o.material.dispose) o.material.dispose(); }); root = new T3.Group(); scene.add(root);
 }

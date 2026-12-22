@@ -41,3 +41,5 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0 0 14px}dt{f
 @media(max-width:760px){#where{max-width:46vw}#where b{font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#compass{top:62px;left:16px;right:16px;width:auto;transform:none}#task{top:104px}nav button{padding:6px 9px;font-size:15px}#where span{display:block}#bHelp{display:none}.mapw{grid-template-columns:1fr}#talk{padding:14px 16px}#talk p{font-size:18px}#toast{font-size:21px}#warp b{font-size:34px}}
 @media(max-width:480px){#bSnd{display:none}}
 @media(prefers-reduced-motion:reduce){#warp svg{animation:none}}
+
+#burst{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
