@@ -104,7 +104,7 @@ function move(dt) {
 }
 let last = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!G.L) return; const stop = playing && paused(); if (stop && $('#warp').hidden === false) return;
+  requestAnimationFrame(frame); const dt = clamp((now - last) / 1000 || 0, 0, .05); last = now; if (!G.L) return; const stop = playing && paused(); if (stop && $('#warp').hidden === false) return;
   if (!stop) { G.t += dt; busy -= dt; waterU.t.value = G.t; waterU.dull.value += (Math.min(1, G.rain) - waterU.dull.value) * Math.min(1, dt); for (let i = timers.length; i--;) if (timers[i] && timers[i][0] <= G.t) { const f = timers.splice(i, 1)[0][1]; f(); } const u = G.upd; for (const f of u) { f(dt); if (u !== G.upd) break; } stepNpcs(dt); stepAnim(dt); if (playing) move(dt); }
   const P = G.player; if (playing) { const q = calm ? 0 : G.shake || 0; cam.rotation.set(P.pitch + (calm ? 0 : (G.nod || 0)) + (Math.random() - .5) * q, P.yaw + (Math.random() - .5) * q, calm ? 0 : (G.roll || 0)); }
   waterU.cen.value.set(cam.position.x, 0, cam.position.z); stepMood(stop ? 0 : dt); waterU.fog.value.set(cur.near, cur.far, 0); stepRain(stop ? 0 : dt); if (playing && !stop) { findAct(); hud(); } renderer.render(scene, cam);
