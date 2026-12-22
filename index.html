@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Walk through the Bible</title>
+<meta name="claude:search" content="A first-person 3D Bible game. You are an ordinary person who time travels through 238 Bible events in order, from the first light to the New Jerusalem, walking on real elevation terrain with real maps. In the flood you ride inside the ark or in a rowboat roped to it. History adventure, walking simulator, Sunday school game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Marcellus&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The game world"></canvas>
+<div id="hud" hidden>
+  <div id="where"><b id="place"></b><span id="year"></span></div>
+  <div id="compass"><div id="strip"></div><i></i></div>
+  <nav><button id="bMap">Map</button><button id="bTime">Time</button><button id="bSnd" aria-pressed="true">Sound</button><button id="bHelp" aria-label="Help">?</button></nav>
+  <div id="task"><span id="obj"></span><em id="count"></em></div>
+  <div id="cross"></div>
+  <button id="act" hidden></button>
+  <button id="jump">Jump</button>
+  <div id="stick"><i></i></div>
+</div>
+<div id="talk" hidden role="dialog"><b></b><p></p><button>Continue</button></div>
+<div id="toast" role="status"></div>
+<section id="title">
+  <div>
+    <h1>Walk through the Bible</h1>
+    <p>You are nobody famous: a brickmaker, a shepherd, a face in the crowd. An hourglass carries you through time to stand there as it happens.</p>
+    <div class="row"><button id="go" class="main" disabled>Loading the land…</button><button id="go2" disabled>Choose a time</button></div>
+    <small id="keys">Walk with W A S D, look with the mouse, sprint with R, jump with Space, act with E, map with M, time travel with T.</small>
+  </div>
+</section>
+<section id="panel" hidden><div><header><h2></h2><button id="shut">Close</button></header><div id="body"></div></div></section>
+<section id="choice" hidden><div><h2></h2><p></p><div class="opts"></div></div></section>
+<section id="warp" hidden><svg viewBox="0 0 80 120" width="80" height="120" aria-hidden="true"><path d="M12 6h56M12 114h56" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M19 10c0 28 17 36 17 50S19 82 19 110h42c0-28-17-36-17-50s17-22 17-50z" fill="#ffffff30" stroke="#fff" stroke-width="3"/><path d="M25 30h30c-3 12-12 18-14 28h-2c-2-10-11-16-14-28zM22 107c2-14 10-17 18-22 8 5 16 8 18 22z" fill="#f2b8a0"/></svg><b></b><span></span></section>
+<script src="three.min.js"></script>
+<script src="engine.js"></script>
+<script src="anim.js"></script>
+<script src="acts.js"></script>
+<script src="props.js"></script>
+<script src="levels.js"></script>
+<script src="visits.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
