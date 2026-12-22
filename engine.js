@@ -76,6 +76,12 @@ const sky = new T3.Mesh(new T3.SphereGeometry(5000, 32, 20), new T3.ShaderMateri
   c+=flash*vec3(.6,.65,.8);gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}` }));
 sky.frustumCulled = false; scene.add(sky);
 const MOODS = {
+  light: { top: '#dfe3e6', hor: '#f3efe6', sun: '#000000', dir: [.42, -.16, -.86], i: 0, amb: 1.05, near: 60, far: 1500, cloud: 0, star: 0 },
+  firmament: { top: '#4a90cf', hor: '#dbe6e6', sun: '#000000', dir: [.42, -.16, -.86], i: 0, amb: 1.05, near: 120, far: 3600, cloud: .36, star: 0 },
+  sunrise: { top: '#5b7fae', hor: '#f4c79a', sun: '#ffcf98', dir: [.42, .2, -.86], i: 1.1, amb: .6, near: 80, far: 3000, cloud: .3, star: 0 },
+  sunset: { top: '#2b3a68', hor: '#c9704e', sun: '#4a2008', dir: [-.7, -.14, -.7], i: .15, amb: .5, near: 80, far: 2800, cloud: .2, star: .4 },
+  moonrise: { top: '#0a1433', hor: '#26406b', sun: '#a9c2f2', dir: [-.26, .3, -.9], i: .5, amb: .5, near: 60, far: 1800, cloud: .06, star: 1 },
+  void: { top: '#000000', hor: '#000000', sun: '#000000', dir: [.85, .24, .2], i: 0, amb: 0, near: 20, far: 260, cloud: 0, star: 0 },
   day: { top: '#3f86c4', hor: '#d9e2dc', sun: '#fff1d2', dir: [.45, .8, .35], i: 1.25, amb: .62, near: 120, far: 3600, cloud: .34, star: 0 },
   dawn: { top: '#5b7fae', hor: '#f4c79a', sun: '#ffcf98', dir: [.85, .24, .2], i: 1.15, amb: .55, near: 80, far: 3000, cloud: .4, star: 0 },
   dusk: { top: '#3c4d80', hor: '#ef9d6a', sun: '#ffb070', dir: [-.8, .28, .3], i: 1.05, amb: .5, near: 80, far: 2800, cloud: .42, star: .15 },
@@ -109,8 +115,8 @@ const waterU = { t: { value: 0 }, amp: { value: .1 }, lvl: { value: 0 }, deep: {
 // (so boats ride the waves you see) and in the shader. Rows: heading, wavelength in metres, height share.
 const SWELL = [[.15, 62, .95], [.8, 37, .55], [-.5, 23, .36], [1.35, 13.5, .19], [.4, 8.1, .11], [-1.05, 5.3, .065]].map(([d, L, a]) => { const k = 6.2832 / L; return [Math.cos(d) * k, Math.sin(d) * k, Math.sqrt(9.8 * k) * .92, a]; });
 const waveAt = (x, z, t = G.t, a = waterU.amp.value) => { x += waterU.drift.value; let h = 0; for (const [kx, kz, w, s] of SWELL) h += s * (Math.exp(Math.sin(x * kx + z * kz - t * w) - 1) - .466) * 1.85; return a * h; };
-const WAVE = `uniform float t,amp,lvl,drift;uniform sampler2D bed;
-float bedY(vec2 p){vec2 q=abs(p);if(max(q.x,q.y)>398.)return -60.;return texture2D(bed,(p/800.+.5)*(256./257.)+.5/257.).r;}
+const WAVE = `uniform float t,amp,lvl,drift;uniform sampler2D bed;uniform float bedo;
+float bedY(vec2 p){vec2 q=abs(p);if(max(q.x,q.y)>398.)return -60.;return texture2D(bed,(p/800.+.5)*(256./257.)+.5/257.).r+bedo;}
 vec3 wv(vec2 p){p.x+=drift;vec3 r=vec3(0.);float s,e;${SWELL.map(([a, b, w, s]) => `s=p.x*${a.toFixed(5)}+p.y*${b.toFixed(5)}-t*${w.toFixed(4)};e=exp(sin(s)-1.);r+=${(s * 1.85).toFixed(4)}*vec3(e-.466,e*cos(s)*vec2(${a.toFixed(5)},${b.toFixed(5)}));`).join('')}return r*amp;}
 `;
 // a tiling patch of small wind ripples: slope in red and green, height in blue
@@ -122,14 +128,14 @@ const rippleTex = (() => {
   const x = new T3.DataTexture(d, n, n, T3.RGBAFormat); x.wrapS = x.wrapT = T3.RepeatWrapping; x.magFilter = T3.LinearFilter; x.minFilter = T3.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = 8; x.needsUpdate = true; return x;
 })();
 const bedTex = (() => { const x = new T3.DataTexture(new Uint16Array(257 * 257 * 4), 257, 257, T3.RGBAFormat, T3.HalfFloatType); x.magFilter = x.minFilter = T3.LinearFilter; return x; })();
-function setBed(H) { const d = bedTex.image.data; for (let i = 0; i < H.length; i++) d[i * 4] = T3.DataUtils.toHalfFloat(clamp(H[i], -2000, 2000)); bedTex.needsUpdate = true; }
-Object.assign(waterU, { bed: { value: bedTex }, dull: { value: 0 }, rip: { value: rippleTex } });
+function setBed(H) { waterU.bedo.value = 0; waterU.froth.value = 1; const d = bedTex.image.data; for (let i = 0; i < H.length; i++) d[i * 4] = T3.DataUtils.toHalfFloat(clamp(H[i], -2000, 2000)); bedTex.needsUpdate = true; }
+Object.assign(waterU, { bed: { value: bedTex }, bedo: { value: 0 }, froth: { value: 1 }, dull: { value: 0 }, rip: { value: rippleTex } });
 const water = (() => {
   const g = new T3.PlaneGeometry(2, 2, 210, 210).rotateX(-Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const f = u => u * 130 + Math.sign(u) * Math.pow(Math.abs(u), 6) * 5200; p.setX(i, f(p.getX(i))); p.setZ(i, f(p.getZ(i))); }
   const m = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: waterU, transparent: true,
     vertexShader: WAVE + `uniform vec3 cen;varying vec3 w;varying float at;void main(){vec2 q=position.xz+cen.xz;float r=length(position.xz);at=mix(.22,1.,smoothstep(.1,3.5,lvl-bedY(q)));w=vec3(q.x,lvl+wv(q).x*at*smoothstep(1100.,220.,r),q.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader: WAVE + `uniform sampler2D rip;uniform float dull;uniform vec3 deep,shal,hor,top,sunC,dir,fog,gap;varying vec3 w;varying float at;
+    fragmentShader: WAVE + `uniform sampler2D rip;uniform float dull,froth;uniform vec3 deep,shal,hor,top,sunC,dir,fog,gap;varying vec3 w;varying float at;
     void main(){if(gap.x>0.&&w.x>gap.y&&w.x<gap.z&&abs(w.z)<gap.x)discard;
     vec3 v=cameraPosition-w;float D=length(v);v/=D;vec2 p=w.xz;vec2 pd=p+vec2(drift,0.);vec3 W=wv(p)*at;float far1=smoothstep(1100.,220.,length(p-cameraPosition.xz)),st=smoothstep(.12,.75,amp);
     float d=w.y-bedY(p);vec2 wd=vec2(.93,.37);
@@ -149,7 +155,7 @@ const water = (() => {
     float nr=smoothstep(110.,12.,D),pat=r2.b*.45+r1.b*.25+mix(.24,r3.b*.42+(r5.b-.4)*.25,nr);pat+=(pat-.5)*.7*nr;
     float cap=smoothstep(.42,1.05,crest+(r1.b-.5)*.7)*st,trail=smoothstep(.62,.8,texture2D(rip,vec2(dot(pd,wd)*.008,dot(pd,vec2(-wd.y,wd.x))*.05)).b)*st*.42;
     float sw=.5+.5*sin(d*(2.6+amp*2.)+t*1.15+r1.b*5.),shore=smoothstep(1.7+amp,.0,d)*(.38+.55*sw)+smoothstep(.28,.02,d)*.5;shore*=clamp(.22+amp*3.,0.,1.);
-    float cv=clamp(max(max(cap*.86,trail),shore),0.,1.),foam=smoothstep(1.0-cv,1.2-cv*.7,pat+.12)*smoothstep(1100.,240.,D);
+    float cv=clamp(max(max(cap*.86,trail),shore),0.,1.),foam=smoothstep(1.0-cv,1.2-cv*.7,pat+.12)*smoothstep(1100.,240.,D)*froth;
     vec3 fc=vec3(.86,.9,.92)*(lum*.95+.06)*(.62+.2*dot(n,L)+.38*pat)+sunC*.12*up;c=mix(c,fc,foam*.93);
     float al=mix(.18,.975,1.-exp(-max(d,0.)*1.5));al=max(max(al,fr),foam*.95);al*=smoothstep(-.04,.06,d);
     float fg=smoothstep(fog.x,fog.y,D);c=mix(c,hor,fg);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),mix(al,1.,fg));}` }));
@@ -167,7 +173,7 @@ function buildTerrain(L) {
   const D = DATA[L.map], s = D.s; if (L.prep) L.prep(); near = D.nearA || (D.nearA = b64(D.near)); far = D.farA || (D.farA = b64(D.far));
   G.D = D; G.real = (x, z) => bil(near, 129, (x + HALF) / W * 128, (z + HALF) / W * 128) / 4;
   const [cx, cz] = L.start, base = G.base = L.base !== undefined ? L.base : G.real(cx, cz), ex = L.relief || 1;
-  const raw = (x, z) => (G.real(x, z) - base) / s * ex, farH0 = (x, z) => (bil(far, 65, (x / W / 8 + .5) * 64, (z / W / 8 + .5) * 64) / 4 - base) / s * ex, farH = L.minFar ? (x, z) => Math.max(0, farH0(x, z)) : L.waterM !== undefined ? (x, z) => { const h = farH0(x, z); return h < L.water[0] + .12 ? L.water[0] - 5 : h; } : farH0;
+  const raw = (x, z) => (G.real(x, z) - base) / s * ex, farH0 = (x, z) => (bil(far, 65, (x / W / 8 + .5) * 64, (z / W / 8 + .5) * 64) / 4 - base) / s * ex, farH = L.farH ? L.farH : L.minFar ? (x, z) => Math.max(0, farH0(x, z)) : L.waterM !== undefined ? (x, z) => { const h = farH0(x, z); return h < L.water[0] + .12 ? L.water[0] - 5 : h; } : farH0;
   const pads = (L.pads || []).map(p => [p[0], p[1], p[2], undefined, p[3] !== undefined ? p[3] : L.waterM !== undefined ? Math.max(raw(p[0], p[1]), L.water[0] + 1.3) : raw(p[0], p[1])]);
   const H = new Float32Array(FN * FN), st = W / (FN - 1), q = (x, z) => Math.sin(x * .13 + 1) * Math.cos(z * .11) * .25 + Math.sin(x * .05 - z * .07) * .4;
   for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) {

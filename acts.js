@@ -1,7 +1,7 @@
 // What everybody is doing. Event number (or full-scene id): 'who=action;who=action|what they do after the event'.
 // a+b layers actions, @x,z,r puts someone at a spot on the stage. #c crowd, #a army, #f enemy, #1.. crowds in a full scene.
 const ACTS = {
-0: 'Old storyteller=teach|Old storyteller=awe', 1: 'Adam=point|Adam=awe', 2: 'Eve=eat;Adam=hide|Eve=weep;Adam=fear', 4: 'Cain=dig2;Eve=stir|Cain=back;Eve=kneel+weep', 5: 'Methuselah=point|Methuselah=up',
+beginning: 'Adam=awe;Eve=awe', 1: 'Adam=point|Adam=awe', 2: 'Eve=eat;Adam=hide|Eve=weep;Adam=fear', 4: 'Cain=dig2;Eve=stir|Cain=back;Eve=kneel+weep', 5: 'Methuselah=point|Methuselah=up',
 8: 'Shem=carry;Japheth=carry;Ham=point|Shem=sad;Japheth=sad;Ham=back', 11: 'Abram=point;Sarai=carry;Lot=pull', 12: 'Abram=build;Sarai=carry|Abram=kneel+pray;Sarai=awe', 13: 'Sarai=sad;Abram=pray|Sarai=weep;Pharaoh=sit+argue;Abram=sad', 14: 'Abram=talk;Lot=up',
 15: 'Abram=point;Lot=chain;#a=fight|Lot=cheer;#a=cheer', 16: 'Melchizedek=give;Abram=nodbow|Melchizedek=bless;Abram=eat', 17: 'Abram=up|Abram=awe', 18: 'Hagar=kneel+weep|Hagar=awe;Angel=bless', 19: 'Abraham=give;Sarah=stir;Visitor=eat|Sarah=clap;Visitor=bless',
 20: 'Lot=beckon;Angel=point|Lot=fear;Angel=point', 21: 'Sarah=rock;Abraham=clap|Sarah=rock;Abraham=dance', 22: 'Hagar=kneel+weep;Ishmael=sick|Hagar=awe;Ishmael=drink;Angel=point', 23: 'Abraham=build;Isaac=carry|Abraham=kneel+pray;Isaac=hug', 24: 'Abraham=count;Ephron=talk;#c=stand+listen|Abraham=sad;Ephron=nodbow',
