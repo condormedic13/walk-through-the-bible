@@ -10,6 +10,7 @@ Open `index.html` through any web host. There is nothing to build or install. (O
 | --- | --- |
 | W A S D, mouse | Walk and look |
 | R (or Shift) | Sprint |
+| C | Crouch while you hold it |
 | Space | Jump, or next line when someone is talking |
 | E | Talk, pick up, act |
 | M | Maps |

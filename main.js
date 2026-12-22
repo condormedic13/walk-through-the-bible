@@ -21,10 +21,10 @@ function nextStep() { step = steps.shift() || null; count(''); $('#obj').textCon
 function doneStep() { const s = step; if (!s || s.busy) return; s.busy = true; const end = () => { if (step !== s) return; tone(523, .25, .05); tone(659, .3, .05, 'sine', .1); if (s.fn) s.fn(); if (!G.L.visit && steps.length <= 1 && !G.A.done) { G.A.done = 1; applyActs(G.A.after); } if (step === s && !s.hold) nextStep(); }; s.say ? talk(typeof s.say === 'function' ? s.say() : s.say, end) : end(); }
 function finish() {
   const L = G.L; if (!save.seen.includes(L.id)) save.seen.push(L.id); store(); chord();
-  after(1.6, () => { if (G.L !== L) return; const n = LV[idx + 1], o = [];
-    if (n) o.push(['Go to ' + n.title, n.year + ', ' + n.place, () => travel(idx + 1)]); else o.push(['Begin again at Eden', 'You have walked the whole road.', () => travel(0)]);
-    if (L.id === 'flood') { const c = G.carry || {}; o[0] = [c.boat ? 'Stay in the rowboat and watch' : 'Climb to the roof and watch', 'See the waters go down until the ark touches land.', () => flow(idx + 1)]; } o.push(['Stay and look around', 'Open Time whenever you want to leave.', () => { $('#task').hidden = false; $('#obj').textContent = 'Explore freely. Press Time to travel on.'; }]);
-    choose(L.title, '“' + L.verse + '”\n' + L.vref + ' (KJV)', o); });
+  // the verse shows for a few seconds, then time moves on by itself; only the very last event asks anything
+  const n = LV[idx + 1], go = f => { if (G.L === L && !step) f(); }; if (L.id === 'flood') { go(() => flow(idx + 1)); return; }
+  after(1.6, () => go(() => { if (!n) { choose(L.title, '“' + L.verse + '”\n' + L.vref + ' (KJV)', [['Begin again', 'You have walked the whole road.', () => travel(0)], ['Stay and look around', 'Open Time whenever you want to leave.', () => { $('#task').hidden = false; $('#obj').textContent = 'Explore freely. Press Time to travel on.'; }]]); return; }
+    const secs = clamp(2.5 + L.verse.length / 24, 4.5, 11); toast('“' + L.verse + '” ' + L.vref, secs); after(secs, () => go(() => travel(idx + 1, true))); }));
 }
 
 // ---- travel
@@ -45,9 +45,9 @@ function load(i) {
 G.real0 = L => { if (L.base !== undefined) return L.base; const D = DATA[L.map]; near = D.nearA || (D.nearA = b64(D.near)); return bil(near, 129, (L.start[0] + HALF) / W * 128, (L.start[1] + HALF) / W * 128) / 4; };
 // carry straight on into the next event, with no time travel
 function flow(i) { ensure(LV[i].map).then(() => { load(i); save.last = LV[i].id; store(); lock(); }, () => travel(i)); }
-function travel(i) {
+function travel(i, auto) {
   G.carry = null;
-  free(); closeP(); $('#choice').hidden = true; $('#title').hidden = true; audioOn(); const L = LV[i], w = $('#warp'), a = idx >= 0 ? LV[idx].n : 2026, b = L.n, y = v => v < 0 ? Math.abs(Math.round(v)) + ' BC' : 'AD ' + Math.max(1, Math.round(v));
+  if (!auto) free(); closeP(); $('#choice').hidden = true; $('#title').hidden = true; audioOn(); const L = LV[i], w = $('#warp'), a = idx >= 0 ? LV[idx].n : 2026, b = L.n, y = v => v < 0 ? Math.abs(Math.round(v)) + ' BC' : 'AD ' + Math.max(1, Math.round(v));
   w.hidden = false; $('#warp span').textContent = L.title + '. ' + L.role; const t0 = performance.now(), from = playing ? a : 2026; playing = true; tone(180, 2.4, .08, 'sine', 0, 720); tone(182, 2.4, .06, 'triangle', 0, 540);
   let loaded = false, ready = false; ensure(L.map).then(() => ready = true, () => { $('#warp span').textContent = 'This place could not load. Check your connection and try again.'; setTimeout(() => { w.hidden = true; if (!G.L || !$('#hud').hidden === false) $('#title').hidden = false; }, 2500); }); const f = () => { const u = Math.min(ready ? 1 : .3, (performance.now() - t0) / 1900); $('#warp b').textContent = u < 1 ? y(lerp(from, b, 1 - (1 - u) ** 3)) : L.year; if (ready && u > .3 && !loaded) { loaded = true; load(i); renderer.compile(scene, cam); } if (u < 1) requestAnimationFrame(f); else setTimeout(() => { w.hidden = true; $('#hud').hidden = false; save.last = L.id; store(); amb(...(L.amb || [.05, 420])); lock(); toast(L.role, 7); }, 700); }; f();
 }
@@ -80,7 +80,7 @@ function findAct() {
   if (step && !step.busy) { if (step.until) { if (step.until()) doneStep(); } else if (p && d < (step.r || 4)) { if (step.auto) return doneStep(); curAct = [step.label || (step.say ? 'Talk' : 'Do it'), doneStep]; return; } }
   let best = 1e9; for (const a of G.acts) { if (a.when && !a.when()) continue; const q = a.at ? Math.hypot(P.x - a.at[0], P.z - a.at[1]) : 0; if (q < (a.r || 3) && q < best) { best = q; curAct = [a.label, a.fn]; } }
 }
-const act = () => { if (curAct && !paused()) { const [l, f] = curAct; if (/^(Talk|Listen)$/.test(l) || /^(Speak|Listen to|Go to)/.test(step ? step.o : '')) { hands('x'); HANDS.k = 'talk'; } else hands(l); curAct = null; f(); } }; $('#act').onclick = act; $('#jump').onclick = jump;
+const act = () => { if (curAct && !paused()) { const [l, f] = curAct; if (/^(Talk|Listen)$/.test(l) || /^(Speak|Listen to|Go to)/.test(step ? step.o : '')) { hands('x'); HANDS.k = 'talk'; } else hands(l); curAct = null; f(); } }; $('#act').onclick = act; $('#jump').onclick = jump; let duck = false; $('#duck').onclick = () => { duck = !duck; $('#duck').setAttribute('aria-pressed', duck); $('#duck').textContent = duck ? 'Stand' : 'Crouch'; };
 
 // ---- goal marker and compass
 const mark = (() => { const g = new T3.Group(), m = new T3.MeshBasicMaterial({ color: '#ff5a6a', fog: false, depthTest: false, transparent: true, opacity: .95 }), a = new T3.Mesh(new T3.OctahedronGeometry(.32), m); a.scale.y = 1.5; a.renderOrder = 9; g.add(a); const b = new T3.Mesh(new T3.CylinderGeometry(.5, .5, 60, 12, 1, true), new T3.MeshBasicMaterial({ color: '#ff7a80', transparent: true, opacity: .16, side: T3.DoubleSide, depthWrite: false, fog: false })); b.position.y = 30; g.add(b); g.visible = false; scene.add(g); return g; })();
@@ -98,9 +98,9 @@ function move(dt) {
   const P = G.player, f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - mv.y, s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + mv.x, run = keys.KeyR || keys.ShiftLeft || keys.ShiftRight || Math.hypot(mv.x, mv.y) > .92;
   const len = Math.max(1, Math.hypot(f, s)), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), dx = (-sn * f + cs * s) / len, dz = (-cs * f - sn * s) / len, go = !lines && !G.hold && (f || s);
   if (G.mode === 'boat') return G.boat.move(go ? dx : 0, go ? dz : 0, dt);
-  const sp = run ? (G.L.run || 13) * 1.35 : 5.2; if (go) { const n = Math.ceil(sp * dt / .3); for (let i = 0; i < n; i++) { const ox = P.x, oz = P.z; P.x += dx * sp * dt / n; P.z += dz * sp * dt / n; collide(P); P.x = clamp(P.x, -388, 388); P.z = clamp(P.z, -388, 388); const h = groundY(P.x, P.z, P.y); if (h < G.waterY - 1.1 && !(G.L.dry && G.L.dry(P.x, P.z)) || G.fence && !G.fence(P.x, P.z)) { P.x = ox; P.z = oz; break; } } stride += dt * (run ? 13 : 8); if (!P.air && Math.sin(stride) > 0 !== move.b) { move.b = !move.b; if (move.b) boom(.05, .12, 500); } }
+  const low = keys.KeyC || duck, sp = low ? 2.4 : run ? (G.L.run || 13) * 1.35 : 5.2; P.low = lerp(P.low || 0, low ? 1 : 0, 1 - Math.exp(-dt * 11)); if (go) { const n = Math.ceil(sp * dt / .3); for (let i = 0; i < n; i++) { const ox = P.x, oz = P.z; P.x += dx * sp * dt / n; P.z += dz * sp * dt / n; collide(P); P.x = clamp(P.x, -388, 388); P.z = clamp(P.z, -388, 388); const h = groundY(P.x, P.z, P.y); if (h < G.waterY - 1.1 && !(G.L.dry && G.L.dry(P.x, P.z)) || G.fence && !G.fence(P.x, P.z)) { P.x = ox; P.z = oz; break; } } stride += dt * (low ? 5 : run ? 13 : 8); if (!P.air && Math.sin(stride) > 0 !== move.b) { move.b = !move.b; if (move.b) boom(.05, .12, 500); } }
   const h = groundY(P.x, P.z, P.y); if (P.air) { P.vy -= 18 * dt; P.y += P.vy * dt; if (P.vy < 0 && P.y <= h) { P.y = h; P.vy = 0; P.air = false; boom(.08, .14, 420); } else if (P.y < h) P.y = h; } else if (P.y - h > .05) { P.vy -= 18 * dt; P.y = Math.max(h, P.y + P.vy * dt); if (P.y - h < 1.2 && P.vy > -4) P.y = lerp(P.y, h, Math.min(1, dt * 14)); } else { P.y = lerp(P.y, h, Math.min(1, dt * 16)); P.vy = 0; }
-  cam.position.set(P.x, P.y + (G.kneel ? 1 : 1.68) + (go && !calm && !P.air ? Math.sin(stride) * .045 : 0), P.z);
+  cam.position.set(P.x, P.y + (G.kneel ? 1 : 1.68 - .85 * P.low) + (go && !calm && !P.air ? Math.sin(stride) * .045 : 0), P.z);
 }
 let last = 0;
 function frame(now) {
@@ -149,7 +149,7 @@ function drawMap(c) {
 }
 $('#bMap').onclick = () => openMap(); $('#bTime').onclick = openTime; $('#go2').onclick = openTime;
 $('#bSnd').onclick = e => { muted = !muted; e.target.setAttribute('aria-pressed', !muted); if (master) master.gain.value = muted ? 0 : .7; lock(); };
-$('#bHelp').onclick = () => openP('How to play', '<dl><dt>W A S D</dt><dd>Walk, or row the boat</dd><dt>Mouse</dt><dd>Look around. Click the game first, or drag.</dd><dt>R</dt><dd>Sprint while you hold it (Shift works too)</dd><dt>Space</dt><dd>Jump, or go to the next line when someone is talking</dd><dt>E</dt><dd>Talk, pick up, act</dd><dt>M</dt><dd>Map of where you are and the Bible world</dd><dt>T</dt><dd>Travel to any time</dd><dt>Esc</dt><dd>Free the mouse</dd></dl><p>Follow the red marker. Everything in quotation marks at the end of an event is the King James Version; other lines are written for the game.</p>');
+$('#bHelp').onclick = () => openP('How to play', '<dl><dt>W A S D</dt><dd>Walk, or row the boat</dd><dt>Mouse</dt><dd>Look around. Click the game first, or drag.</dd><dt>R</dt><dd>Sprint while you hold it (Shift works too)</dd><dt>Space</dt><dd>Jump, or go to the next line when someone is talking</dd><dt>C</dt><dd>Crouch while you hold it</dd><dt>E</dt><dd>Talk, pick up, act</dd><dt>M</dt><dd>Map of where you are and the Bible world</dd><dt>T</dt><dd>Travel to any time</dd><dt>Esc</dt><dd>Free the mouse</dd></dl><p>Follow the red marker. Everything in quotation marks at the end of an event is the King James Version; other lines are written for the game.</p>');
 $('#panel').addEventListener('keydown', e => { if (e.code === 'KeyE') e.stopPropagation(); });
 
 const packs = {}, pack = n => packs[n] = packs[n] || fetch('land' + n + '.json').then(r => { if (!r.ok) throw Error('land' + n + ' ' + r.status); return r.json(); }).then(j => { for (const m in j) DATA[m] = Object.assign(DATA[m] || {}, j[m]); }).catch(e => { delete packs[n]; throw e; }), ensure = m => DATA[m].near ? Promise.resolve() : pack(DATA[m].pack);
