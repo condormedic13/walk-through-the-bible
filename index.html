@@ -21,13 +21,14 @@
   <button id="duck" aria-pressed="false">Crouch</button>
   <div id="stick"><i></i></div>
 </div>
+<aside id="coach" hidden aria-live="polite"><div class="keys"></div><div><small></small><h2></h2><p></p></div><button id="skip">Skip</button></aside>
 <div id="talk" hidden role="dialog"><b></b><p></p><button>Continue</button></div>
 <div id="toast" role="status"></div>
 <section id="title">
   <div>
     <h1>Walk through the Bible</h1>
     <p>You are nobody famous: a brickmaker, a shepherd, a face in the crowd. An hourglass carries you through time to stand there as it happens.</p>
-    <div class="row"><button id="go" class="main" disabled>Loading the land…</button><button id="go2" disabled>Choose a time</button></div>
+    <div class="row"><button id="go" class="main" disabled>Loading the land…</button><button id="go2" disabled>Choose a time</button><button id="go3" disabled hidden>Practise the controls</button></div>
     <small id="keys">Walk with W A S D, look with the mouse, sprint with R, jump with Space, crouch with C, act with E, map with M, time travel with T.</small>
   </div>
 </section>
@@ -41,6 +42,7 @@
 <script src="props.js"></script>
 <script src="levels.js"></script>
 <script src="visits.js"></script>
+<script src="tutorial.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
