@@ -31,10 +31,10 @@ function rigged(m, src, key, uni) {
     s.vertexShader = src + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal;{vec3 rp=position;rig(rp,objectNormal);}').replace('#include <begin_vertex>', 'vec3 transformed=position;{vec3 rn=vec3(0.,1.,0.);rig(transformed,rn);}');
   }; m.customProgramCacheKey = () => key; return m;
 }
-const depthM = () => new T3.MeshDepthMaterial({ depthPacking: T3.RGBADepthPacking }), GRAIN = 'diffuseColor.rgb*=.8+.24*vn(vP*1.7)+.2*vn(vP*9.);', lam = () => grainy(new T3.MeshLambertMaterial({ vertexColors: true }), GRAIN);
+const depthM = () => new T3.MeshDepthMaterial({ depthPacking: T3.RGBADepthPacking }), GRAIN = 'diffuseColor.rgb*=.8+.24*vn(vP*1.7)+.2*vn(vP*9.);', lam = () => grainy(PBR(), GRAIN);
 const PMAT = rigged(lam(), RIG, 'person'), PDEP = rigged(depthM(), RIG, 'personD'), GLOWMAT = () => rigged(new T3.MeshBasicMaterial({ vertexColors: true, color: '#fffbe8', fog: false }), RIG, 'personB');
 const uT = waterU.t, BM = [0, 1].map(w => rigged(lam(), BRIG, 'beast', { uT, uW: { value: w } })), BD = [0, 1].map(w => rigged(depthM(), BRIG, 'beastD', { uT, uW: { value: w } }));
-const KEEPM = [MAT, GROUND, PMAT, PDEP, ...BM, ...BD];
+const KEEPM = [MAT, GROUND, ...FM, PMAT, PDEP, ...BM, ...BD];
 
 // ---- poses. a: [L raise, L spread, L elbow, R raise, R spread, R elbow, lean, twist, L leg, R leg, nod, turn, tool angle, drop, sit(1)/kneel(-1), lie]
 const sin = Math.sin, wave1 = (t, f) => .5 + .5 * sin(t * f), swing = (t, f) => { const u = (t * f / 6.283) % 1; return u < .62 ? ss(0, .62, u) : 1 - ss(.62, .82, u); }; // slow lift, quick strike
